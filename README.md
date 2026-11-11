@@ -62,8 +62,6 @@ npm start
 | `JWT_SECRET`                     | Secret key for JWT signing      | Yes (has dev default)      |
 | `REDIS_URL`                      | Redis connection URL            | Yes                        |
 | `JIKAN_API_URL`                  | Jikan API base URL              | Yes                        |
-| `DB_USERNAME`                    | MongoDB username for Jikan      | No (default: jikan)        |
-| `DB_PASSWORD`                    | MongoDB password for Jikan      | No (default: jikan_secret) |
 | `NEXT_PUBLIC_TURNSTILE_SITE_KEY` | Cloudflare Turnstile site key   | No                         |
 | `TURNSTILE_SECRET_KEY`           | Cloudflare Turnstile secret key | No                         |
 
@@ -93,30 +91,17 @@ docker exec redis_waifulist redis-cli FLUSHALL
 
 Jikan is a self-hosted unofficial MyAnimeList API used to enrich anime data with synopsis, trailers, pictures, recommendations, and related anime.
 
-**Docker deployment** (using docker-compose service name):
+Jikan runs as its own Docker Compose project, shared with other sites on the same server, so this compose file does not start it. Start the Jikan project first: it creates the `jikan` network that the `waifulist` service joins, and `docker compose up` here fails until that network exists.
+
+**Docker deployment** (the Jikan container on the shared `jikan` network):
 ```
 JIKAN_API_URL=http://jikan:8080/v4
 ```
 
-**Local development** (if running Jikan on host):
+**Local development** (Jikan publishes port 8080 on the host):
 ```
 JIKAN_API_URL=http://localhost:8080/v4
 ```
-
-Start Jikan with MongoDB:
-```bash
-docker compose up jikan mongodb_jikan -d
-```
-
-**Setup:**
-1. Copy `jikan.env.example` to `jikan.env`
-2. For production, change credentials in `jikan.env` (update all 4 username/password fields to match)
-3. If changing credentials, delete the MongoDB volume to reinitialize:
-   ```bash
-   docker compose down
-   docker volume rm waifulist_mongodb_jikan_data
-   docker compose up jikan mongodb_jikan -d
-   ```
 
 The Jikan service:
 - Caches MAL responses in MongoDB to avoid rate limits

@@ -12,8 +12,9 @@ services:
     depends_on:
       redis:
         condition: service_started
-      jikan:
-        condition: service_healthy
+    networks:
+      - default
+      - jikan
     healthcheck:
       test: ["CMD", "curl", "-f", "http://localhost:3000/api/health"]
       interval: 10s
@@ -36,33 +37,6 @@ services:
     volumes:
       - redis_data:/data
 
-  jikan:
-    image: jikanme/jikan-rest:latest
-    container_name: jikan
-    restart: always
-    ports:
-      - "127.0.0.1:8080:8080"
-    volumes:
-      - ./jikan.env:/app/.env
-      - ./jikan-entrypoint.sh:/app/jikan-entrypoint.sh:ro
-    depends_on:
-      - mongodb_jikan
-    healthcheck:
-      test: ["CMD", "curl", "-f", "http://localhost:8080/v4/anime/1"]
-      interval: 15s
-      timeout: 10s
-      retries: 3
-      start_period: 30s
-
-  mongodb_jikan:
-    image: mongo:latest
-    container_name: mongodb_jikan
-    restart: always
-    env_file:
-      - jikan.env
-    volumes:
-      - mongodb_jikan_data:/data/db
-
   autoheal:
     image: willfarrell/autoheal:latest
     container_name: autoheal
@@ -72,7 +46,11 @@ services:
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock
 
+networks:
+  jikan:
+    name: jikan
+    external: true
+
 volumes:
   waifulist-data:
-  mongodb_jikan_data:
   redis_data:
